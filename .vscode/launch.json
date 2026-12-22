@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Claude Buddy",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run.pyw",
+      "args": ["--settings"],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

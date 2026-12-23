@@ -3,6 +3,16 @@
 Claude Code bir yanıtı bitirince ekranın ortasında kocaman zıplayan, 👌 yapan ve
 "CODE WRITTEN!" diyen turuncu piksel maskot.
 
+## Kolay kurulum (Windows)
+
+1. Bu sayfada yeşil **Code** → **Download ZIP**.
+2. ZIP'e sağ tık → **Tümünü ayıkla**.
+3. Klasördeki **KUR.bat** dosyasına çift tıkla.
+   "Windows bilgisayarınızı korudu" çıkarsa: **Ek bilgi → Yine de çalıştır**.
+
+Python yoksa kurulmaya çalışılır. Masaüstüne kısayol eklenir ve sonraki
+adımları anlatan bir sayfa açılır. Kaldırmak için `KALDIR.bat`.
+
 ## Gerekenler
 
 - Windows 10 veya 11

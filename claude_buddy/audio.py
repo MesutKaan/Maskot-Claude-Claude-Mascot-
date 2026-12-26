@@ -1,6 +1,9 @@
 """Original chiptune jingle, synthesised with the standard library."""
 import io
+import shutil
 import struct
+import subprocess
+import sys
 import wave
 
 RATE = 22050
@@ -42,12 +45,18 @@ def build_wav(volume=0.5):
 
 
 def play(volume, folder):
-    """Play without blocking. winsound needs a file for async playback."""
-    import winsound
-
+    """Play without blocking, using what each system already has."""
     path = folder / ("jingle_%d.wav" % int(volume * 100))
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(build_wav(volume))
-    winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC
-                       | winsound.SND_NODEFAULT)
+    if sys.platform == "win32":
+        import winsound
+        winsound.PlaySound(str(path), winsound.SND_FILENAME
+                           | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+        return
+    for player in ("afplay", "paplay", "pw-play", "aplay"):
+        if shutil.which(player):
+            subprocess.Popen([player, str(path)], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return

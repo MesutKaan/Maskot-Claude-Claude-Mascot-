@@ -4,6 +4,7 @@ The custom header is required so that web pages cannot trigger the buddy:
 a browser must preflight such a request, and the preflight is never allowed.
 """
 import json
+import os
 import threading
 import urllib.request
 from dataclasses import dataclass
@@ -55,7 +56,9 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 class _Server(ThreadingHTTPServer):
-    allow_reuse_address = False  # makes the port a single-instance lock
+    # The port doubles as a single-instance lock. Elsewhere than Windows,
+    # reuse only skips the wait after a restart; two listeners still clash.
+    allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
 

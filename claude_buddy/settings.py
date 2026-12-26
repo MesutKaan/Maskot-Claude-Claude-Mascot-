@@ -16,6 +16,7 @@ class Settings:
     sound: bool = True
     volume: float = 0.4
     duration: float = 3.5
+    watch_app: bool = False
 
     def clamp(self):
         self.volume = max(0.0, min(1.0, float(self.volume)))

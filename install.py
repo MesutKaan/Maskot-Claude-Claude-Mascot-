@@ -1,17 +1,21 @@
-"""Copies Claude Buddy to a permanent folder, adds a shortcut and starts it."""
-import ctypes
-import os
+"""Installs Claude Buddy for the current user (Windows, macOS, Linux)."""
 import shutil
 import subprocess
 import sys
 import time
+import webbrowser
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
-TARGET = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ClaudeBuddy"
+sys.path.insert(0, str(SOURCE))
+
+from claude_buddy import events, launch, paths  # noqa: E402
+
+TARGET = paths.install_dir()
 ITEMS = ("claude_buddy", "browser-extension", "run.pyw", "kisayol.pyw",
-         "uninstall.py", "KALDIR.bat",
-          "KURULUM.html")
+         "masaustu_izle.ps1", "uninstall.py", "KALDIR.bat", "kaldir.sh",
+         "KURULUM.html")
+PACKAGE = "PySide6-Essentials"
 
 
 def copy_files(target=TARGET):
@@ -24,32 +28,62 @@ def copy_files(target=TARGET):
                             ignore=skip)
         else:
             shutil.copy2(src, target / name)
+    guide = target / "KURULUM.html"
+    guide.write_text(guide.read_text("utf-8").replace(
+        "{{KLASOR}}", str(target)), "utf-8")
+
+
+def make_venv():
+    """A private environment, so nothing is added to the system Python."""
+    folder = TARGET / "venv"
+    python = folder / ("Scripts/python.exe" if sys.platform == "win32"
+                       else "bin/python")
+    works = python.exists() and subprocess.run(
+        [str(python), "-m", "pip", "--version"],
+        capture_output=True).returncode == 0
+    if not works:
+        subprocess.run([sys.executable, "-m", "venv", "--clear", str(folder)],
+                       check=True)
+    print("Ek paket indiriliyor (%s), birkaç dakika sürebilir..." % PACKAGE)
+    subprocess.run([str(python), "-m", "pip", "install", "--upgrade",
+                    "--disable-pip-version-check", PACKAGE], check=True)
+    return python
+
+
+# Runs inside the new environment so saved paths point at it.
+SETUP = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from claude_buddy import autostart, hooks, shortcuts
+shortcuts.create()
+if autostart.is_enabled():
+    autostart.set_enabled(True)
+try:
+    if hooks.SETTINGS.exists() and '--hook' in hooks.SETTINGS.read_text('utf-8'):
+        hooks.update(True)
+except (OSError, ValueError):
+    pass
+"""
 
 
 def main():
     if SOURCE == TARGET.resolve():
-        print("Zaten kurulu. İndirdiğiniz klasördeki KUR.bat'i kullanın.")
+        print("Zaten kurulu. İndirdiğiniz klasördeki kurulumu çalıştırın.")
         return
-    sys.path.insert(0, str(SOURCE))
-    from claude_buddy import events
-
     if events.send("quit"):  # stop an older copy before replacing it
-        time.sleep(1)
+        time.sleep(1.5)
     print("Dosyalar kopyalanıyor...")
     copy_files()
-    subprocess.run([sys.executable, str(TARGET / "kisayol.pyw")], check=True)
-
-    sys.path[0] = str(TARGET)
-    for name in [m for m in sys.modules if m.startswith("claude_buddy")]:
-        del sys.modules[name]
-    from claude_buddy import launch
-    subprocess.Popen(launch.command() + ["--settings"], cwd=TARGET)
-    os.startfile(TARGET / "KURULUM.html")
-    ctypes.windll.user32.MessageBoxW(
-        None,
-        "Masaüstüne 'Claude Buddy' kısayolu oluşturuldu!\n\n"
-        "Açılan sayfada sıradaki adımlar anlatılıyor.",
-        "Claude Buddy kuruldu", 0x40 | 0x40000)
+    python = make_venv()
+    subprocess.run([str(python), "-c", SETUP, str(TARGET)], check=True)
+    program = python.with_name("pythonw.exe")
+    if not program.exists():
+        program = python
+    subprocess.Popen([str(program), str(TARGET / "run.pyw"), "--installed"],
+                     cwd=TARGET, start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    webbrowser.open((TARGET / "KURULUM.html").as_uri())
+    print("Kuruldu. Masaüstüne 'Claude Buddy' kısayolu oluşturuldu.")
 
 
 if __name__ == "__main__":

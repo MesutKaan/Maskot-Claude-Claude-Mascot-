@@ -14,6 +14,7 @@ def main(argv=None):
             ("--test", "ask the running buddy to celebrate"),
             ("--settings", "start with the settings panel open"),
             ("--quit", "stop the running buddy"),
+            ("--installed", "first start after installing"),
             ("--install-hooks", "add the Claude Code Stop hook"),
             ("--uninstall-hooks", "remove the Claude Code Stop hook")):
         group.add_argument(flag, action="store_true", help=text)
@@ -47,11 +48,12 @@ def main(argv=None):
             print("Ayar dosyası değiştirilemedi:", error)
             return 1
         return 0
-    if sys.platform != "win32":
-        print("Pencere kısmı yalnızca Windows'ta çalışır.")
+    try:
+        from . import app
+    except ImportError as error:
+        print("PySide6 eksik (%s). Kurulum dosyasını çalıştırın." % error)
         return 1
-    from . import app
-    app.main(args.settings)
+    app.main(args.settings, args.installed)
     return 0
 
 

@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-py -m pip install --upgrade pyinstaller || goto :error
+py -m pip install --upgrade pyinstaller PySide6-Essentials || goto :error
 py -m PyInstaller --noconfirm --clean --onefile --windowed --name ClaudeBuddy run.pyw || goto :error
 echo.
 echo Hazir: dist\ClaudeBuddy.exe

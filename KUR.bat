@@ -34,5 +34,5 @@ exit /b
 
 :try
 if defined PY exit /b
-%* -c "import sys,tkinter; sys.exit(sys.version_info<(3,10))" >nul 2>&1 && set PY=%*
+%* -c "import sys,venv,ensurepip; sys.exit(sys.version_info<(3,10))" >nul 2>&1 && set PY=%*
 exit /b

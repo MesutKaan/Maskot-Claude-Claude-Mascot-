@@ -1,98 +1,135 @@
-"""The pixel-themed settings panel (tkinter)."""
-import tkinter as tk
-from tkinter import messagebox
+"""The pixel-themed settings panel and the tray icon (Qt)."""
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon, QImage, QPixmap
+from PySide6.QtWidgets import (QCheckBox, QGridLayout, QLabel, QMenu,
+                               QMessageBox, QPushButton, QSlider,
+                               QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from . import autostart, hooks, settings as store
 from .kinds import KINDS
+from .sprites import Canvas, draw_mascot
 
-BG, FG, ACCENT = "#2b1b17", "#ffe9c2", "#f08034"
-FONT = ("Consolas", 11, "bold")
+STYLE = """
+QWidget { background: #2b1b17; color: #ffe9c2; font-weight: bold; }
+QLabel#title { color: #f08034; font-size: 18px; }
+QPushButton { background: #f08034; color: #2b1b17; padding: 6px;
+              border: 2px solid #ffd642; border-radius: 0; }
+QPushButton:pressed { background: #ffd642; }
+"""
 
 
-class SettingsWindow:
-    def __init__(self, root, config, on_test):
-        self.root, self.config, self.on_test = root, config, on_test
-        self.window = None
+def mascot_icon():
+    art = Canvas(44, 44)
+    draw_mascot(art, 22, 39)
+    image = QImage(bytes(art.data), 44, 44, 176, QImage.Format_RGBA8888)
+    return QIcon(QPixmap.fromImage(image.copy()))
+
+
+class SettingsWindow(QWidget):
+    def __init__(self, config, on_test):
+        super().__init__()
+        self.config, self.on_test = config, on_test
+        self.setWindowTitle("Claude Buddy")
+        self.setWindowIcon(mascot_icon())
+        self.setStyleSheet(STYLE)
+        layout = QVBoxLayout(self)
+        title = QLabel("★ CLAUDE BUDDY ★", objectName="title")
+        title.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title)
+
+        self.enabled = self._check(layout, "Bildirimler açık", config.enabled)
+        self.sound = self._check(layout, "Ses açık", config.sound)
+        self.volume = self._slider(layout, "Ses seviyesi", 0, 100,
+                                   round(config.volume * 100))
+        self.duration = self._slider(layout, "Animasyon süresi (yarım sn)",
+                                     5, 16, round(config.duration * 2))
+        self.watch = self._check(layout, "Claude uygulamasını izle (deneme)",
+                                 config.watch_app)
+        self.startup = QCheckBox("Bilgisayar açılınca başlat")
+        self.startup.setChecked(autostart.is_enabled())
+        self.startup.toggled.connect(self._startup)
+        layout.addWidget(self.startup)
+
+        layout.addWidget(QLabel("▶ TEST ET"))
+        grid = QGridLayout()
+        for n, (kind, (_, label)) in enumerate(KINDS.items()):
+            button = QPushButton(label)
+            button.clicked.connect(lambda _=False, k=kind: self._test(k))
+            grid.addWidget(button, n // 2, n % 2)
+        layout.addLayout(grid)
+        for text, install in (("Claude Code'a bağla", True),
+                              ("Bağlantıyı kaldır", False)):
+            button = QPushButton(text)
+            button.clicked.connect(lambda _=False, i=install: self._hook(i))
+            layout.addWidget(button)
+
+    def _check(self, layout, text, value):
+        box = QCheckBox(text)
+        box.setChecked(value)
+        box.toggled.connect(self._apply)
+        layout.addWidget(box)
+        return box
+
+    def _slider(self, layout, text, low, high, value):
+        layout.addWidget(QLabel(text))
+        slider = QSlider(Qt.Horizontal)
+        slider.setRange(low, high)
+        slider.setValue(value)
+        slider.valueChanged.connect(self._apply)
+        layout.addWidget(slider)
+        return slider
 
     def open(self):
-        if self.window and self.window.winfo_exists():
-            self.window.deiconify()
-            self.window.lift()
-            return
-        win = self.window = tk.Toplevel(self.root, bg=BG, padx=20, pady=14)
-        win.title("Claude Buddy")
-        win.resizable(False, False)
-        self.enabled = tk.BooleanVar(win, self.config.enabled)
-        self.sound = tk.BooleanVar(win, self.config.sound)
-        self.volume = tk.IntVar(win, round(self.config.volume * 100))
-        self.duration = tk.DoubleVar(win, self.config.duration)
-        self.startup = tk.BooleanVar(win, autostart.is_enabled())
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
-        tk.Label(win, text="★ CLAUDE BUDDY ★", bg=BG, fg=ACCENT,
-                 font=("Consolas", 16, "bold")).pack(pady=(0, 10))
-        self._check(win, "Bildirimler açık", self.enabled, self._apply)
-        self._check(win, "Ses açık", self.sound, self._apply)
-        self._scale(win, "Ses seviyesi", self.volume, 0, 100, 5)
-        self._scale(win, "Animasyon süresi (sn)", self.duration, 2.5, 8, 0.5)
-        self._check(win, "Windows ile başlat", self.startup, self._startup)
-        tk.Label(win, text="▶ TEST ET", bg=BG, fg=FG, font=FONT).pack(pady=(6, 0))
-        grid = tk.Frame(win, bg=BG)
-        grid.pack(fill="x")
-        for n, (kind, (_, label)) in enumerate(KINDS.items()):
-            tk.Button(grid, text=label, command=lambda k=kind: self._test(k),
-                      bg=ACCENT, fg=BG, activebackground="#ffd642", bd=3,
-                      font=FONT).grid(row=n // 2, column=n % 2,
-                                      sticky="ew", padx=2, pady=2)
-        grid.columnconfigure((0, 1), weight=1)
-        self._button(win, "Claude Code'a bağla", lambda: self._hook(True))
-        self._button(win, "Bağlantıyı kaldır", lambda: self._hook(False))
-
-    def _check(self, win, text, var, command):
-        tk.Checkbutton(win, text=text, variable=var, command=command, bg=BG,
-                       fg=FG, selectcolor=BG, activebackground=BG,
-                       activeforeground=FG, font=FONT).pack(anchor="w")
-
-    def _scale(self, win, text, var, low, high, step):
-        scale = tk.Scale(win, label=text, variable=var, from_=low, to=high,
-                         resolution=step, orient="horizontal", length=240,
-                         bg=BG, fg=FG, troughcolor="#5a3a2e",
-                         highlightthickness=0, font=FONT)
-        scale.pack(fill="x", pady=4)
-        scale.bind("<ButtonRelease-1>", lambda _e: self._apply())
-        scale.bind("<KeyRelease>", lambda _e: self._apply())
-
-    def _button(self, win, text, command):
-        tk.Button(win, text=text, command=command, bg=ACCENT, fg=BG,
-                  activebackground="#ffd642", relief="raised", bd=3,
-                  font=FONT).pack(fill="x", pady=3)
-
-    def _apply(self):
-        self.config.enabled = self.enabled.get()
-        self.config.sound = self.sound.get()
-        self.config.volume = self.volume.get() / 100
-        self.config.duration = self.duration.get()
+    def _apply(self, *_):
+        if not hasattr(self, "watch"):
+            return  # still being built
+        self.config.enabled = self.enabled.isChecked()
+        self.config.sound = self.sound.isChecked()
+        self.config.volume = self.volume.value() / 100
+        self.config.duration = self.duration.value() / 2
+        self.config.watch_app = self.watch.isChecked()
         store.save(self.config)
 
     def _test(self, kind):
         self._apply()
         self.on_test(kind)
 
-    def _startup(self):
+    def _startup(self, enabled):
         try:
-            autostart.set_enabled(self.startup.get())
+            autostart.set_enabled(enabled)
         except OSError as error:
-            messagebox.showerror("Claude Buddy", str(error), parent=self.window)
+            QMessageBox.warning(self, "Claude Buddy", str(error))
 
     def _hook(self, install):
         try:
             path = hooks.update(install)
         except (OSError, ValueError, AttributeError) as error:
-            messagebox.showerror("Claude Buddy",
-                                 "settings.json değiştirilemedi:\n%s" % error,
-                                 parent=self.window)
+            QMessageBox.warning(self, "Claude Buddy",
+                                "settings.json değiştirilemedi:\n%s" % error)
             return
-        messagebox.showinfo(
-            "Claude Buddy",
+        QMessageBox.information(
+            self, "Claude Buddy",
             ("Bağlandı." if install else "Bağlantı kaldırıldı.")
-            + "\n%s\n\nClaude Code'u yeniden başlat." % path,
-            parent=self.window)
+            + "\n%s\n\nClaude Code'u yeniden başlat." % path)
+
+
+def make_tray(open_settings, test, leave):
+    """Return the tray icon, or None where the desktop has no tray."""
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        return None
+    tray = QSystemTrayIcon(mascot_icon())
+    menu = QMenu()
+    for text, action in (("Test", test), ("Ayarlar", open_settings),
+                         ("Çıkış", leave)):
+        menu.addAction(text).triggered.connect(lambda _=False, a=action: a())
+    tray.setContextMenu(menu)
+    tray.menu = menu  # keep a reference
+    tray.activated.connect(
+        lambda reason: reason == QSystemTrayIcon.Trigger and open_settings())
+    tray.setToolTip("Claude Buddy")
+    tray.show()
+    return tray

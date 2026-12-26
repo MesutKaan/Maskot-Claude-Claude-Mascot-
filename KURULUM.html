@@ -18,21 +18,22 @@ li{margin:8px 0}
 <ol>
 <li>Chrome adres çubuğuna <code>chrome://extensions</code> yazın (Edge: <code>edge://extensions</code>).</li>
 <li><b>Geliştirici modu</b>nu açın.</li>
-<li><b>Paketlenmemiş öğe yükle</b> düğmesine basın.</li>
-<li>Klasör penceresinin adres çubuğuna <code>%LOCALAPPDATA%\ClaudeBuddy</code> yazıp Enter'a basın, sonra <code>browser-extension</code> klasörünü seçin.</li>
+<li><b>Paketlenmemiş öğe yükle</b> düğmesine basın ve şu klasörün içindeki <code>browser-extension</code> klasörünü seçin:<br><code>{{KLASOR}}</code><br>
+(Mac: klasör penceresinde <b>Cmd+Shift+G</b> ile yolu yapıştırın. Linux: <b>Ctrl+H</b> gizli klasörleri gösterir.)</li>
 <li><code>claude.ai</code> sekmesini <b>F5</b> ile yenileyin ve bir mesaj gönderin.</li>
 </ol>
 
 <h2>3. İsteğe bağlı</h2>
 <ul>
-<li>Bilgisayar açılınca başlasın: ayarlarda <b>Windows ile başlat</b>.</li>
+<li>Claude masaüstü uygulaması için (deneme): ayarlarda <b>Claude uygulamasını izle</b>. Penceredeki yazıları yalnızca bilgisayarınızda inceler. Mac: Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik bölümünde izin isterse verin. Linux: uygulamayı <code>claude-desktop --force-renderer-accessibility</code> ile başlatın.</li>
+<li>Bilgisayar açılınca başlasın: ayarlarda <b>Bilgisayar açılınca başlat</b>.</li>
 <li>Claude Code kullanıyorsanız: <b>Claude Code'a bağla</b>.</li>
 </ul>
 
 <h2>Bilmeniz gerekenler</h2>
 <ul>
-<li>Maskotun çıkması için Claude Buddy açık olmalı (saatin yanındaki ikon).</li>
-<li>Claude masaüstü ve telefon uygulaması desteklenmez.</li>
-<li>Kaldırmak için <code>%LOCALAPPDATA%\ClaudeBuddy\KALDIR.bat</code>.</li>
+<li>Maskotun çıkması için Claude Buddy açık olmalı (tepsi veya menü çubuğu ikonu).</li>
+<li>Telefon uygulaması desteklenmez.</li>
+<li>Kaldırmak için <code>{{KLASOR}}</code> içindeki <code>KALDIR.bat</code> (Windows) veya <code>bash kaldir.sh</code> (Mac, Linux).</li>
 </ul>
 </body></html>

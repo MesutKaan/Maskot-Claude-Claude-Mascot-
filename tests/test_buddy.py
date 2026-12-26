@@ -9,6 +9,7 @@ import wave
 from pathlib import Path
 
 from claude_buddy import animation, audio, events, hooks
+from claude_buddy.kinds import KINDS
 
 
 class BuddyTests(unittest.TestCase):
@@ -20,6 +21,12 @@ class BuddyTests(unittest.TestCase):
         for i in range(0, 106):
             animation.render(i / 30)
         self.assertEqual(max(animation.render(3.5, 3.5).data[3::4]), 0)
+
+    def test_every_kind(self):
+        for kind, (text, _) in KINDS.items():
+            self.assertLessEqual(len(text), 16)
+            for i in range(0, 106, 3):
+                animation.render(i / 30, 3.5, text, kind)
 
     def test_events(self):
         inbox = queue.Queue()

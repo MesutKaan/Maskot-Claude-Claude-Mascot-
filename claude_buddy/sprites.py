@@ -167,7 +167,7 @@ _FONT = {
     " ": "00000 00000 00000 00000 00000 00000 00000",
 }
 
-MAX_TEXT = 15
+MAX_TEXT = 16
 
 
 def draw_text(canvas, text, cx, y, color=YELLOW):

@@ -20,6 +20,7 @@ class Event:
     type: str = "done"
     source: str = "unknown"
     message: str = ""
+    kind: str = ""
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -35,7 +36,8 @@ class _Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}")
             event = Event(str(body.get("type", "done")),
                           str(body.get("source", "unknown"))[:40],
-                          str(body.get("message", ""))[:40])
+                          str(body.get("message", ""))[:40],
+                          str(body.get("kind", ""))[:12])
             if event.type not in TYPES:
                 return self._reply(400)
         except (ValueError, AttributeError):
@@ -65,12 +67,12 @@ def serve(sink, port=PORT):
     return server
 
 
-def send(event_type="done", source="manual", message="", port=PORT):
+def send(event_type="done", source="manual", message="", port=PORT, kind=""):
     """Deliver an event to a running buddy. Returns False if none answers."""
     request = urllib.request.Request(
         "http://%s:%d/event" % (HOST, port),
         data=json.dumps({"type": event_type, "source": source,
-                         "message": message}).encode(),
+                         "message": message, "kind": kind}).encode(),
         headers={HEADER: "1", "Content-Type": "application/json"},
     )
     # Ignore system proxies: this must stay on the local machine.

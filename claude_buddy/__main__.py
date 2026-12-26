@@ -22,12 +22,16 @@ def main(argv=None):
     if args.hook:
         # Drain the hook's JSON. Never print or fail: Claude must not be
         # disturbed just because the buddy is not running.
+        kind = ""
         try:
             if sys.stdin:
-                sys.stdin.buffer.read()
-        except OSError:
+                data = json.loads(sys.stdin.buffer.read() or b"{}")
+                reply = data.get("last_assistant_message")
+                if reply:
+                    kind = "code" if "```" in reply else "message"
+        except (OSError, ValueError, AttributeError):
             pass
-        events.send("done", "claude-code")
+        events.send("done", "claude-code", kind=kind)
         return 0
     if args.test or args.quit:
         kind = "test" if args.test else "quit"

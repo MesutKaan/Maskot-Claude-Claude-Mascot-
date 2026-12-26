@@ -1,6 +1,7 @@
 """Timeline: turns a moment in time into one rendered frame."""
 import math
 
+from .props import PROPS
 from .sprites import Canvas, WHITE, YELLOW, draw_mascot, draw_text
 
 WIDTH, HEIGHT = 100, 88
@@ -35,7 +36,7 @@ def _sparkle(canvas, x, y, phase):
     canvas.put(x, y, WHITE)
 
 
-def render(t, duration=3.5, text="CODE WRITTEN!"):
+def render(t, duration=3.5, text="CODE WRITTEN!", kind="code"):
     """Return the Canvas for time t (seconds) of an animation."""
     # The entrance keeps its pace; only the final pose stretches.
     canvas = Canvas(WIDTH, HEIGHT)
@@ -56,16 +57,25 @@ def render(t, duration=3.5, text="CODE WRITTEN!"):
         pulse = 1 + 0.05 * math.sin(t * 7)
         _glow(canvas, CX, 54, int(32 * min(1, 0.5 + glow / 2) * pulse), glow)
 
-    ok = t >= 0.9
+    prop = PROPS.get(kind)
+    # With a prop, the buddy works first and celebrates afterwards.
+    ready = 2.0 if prop else 0.9
+    working = prop is not None and t < ready
+    if working:
+        jump = 0
+    ok = t >= ready
     draw_mascot(canvas, CX, FLOOR + drop - jump, ok=ok,
                 happy=ok and t < duration - 0.3, squash=squash)
+    if prop and t >= 0.45:
+        prop(canvas, t, working)
 
-    if t >= 1.0:
+    if t >= (ready if prop else 1.0):
         for x, y, offset in _SPARKLES:
             _sparkle(canvas, x, y, (t * 1.4 + offset) % 1)
 
-    if t >= 1.15:
-        p = t - 1.15
+    shown = ready if prop else 1.15
+    if t >= shown:
+        p = t - shown
         bounce = int(round(8 * math.exp(-p * 9) * math.cos(p * 22)))
         draw_text(canvas, text, WIDTH // 2, 8 + bounce)
 

@@ -10,7 +10,8 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parent
 TARGET = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ClaudeBuddy"
 ITEMS = ("claude_buddy", "browser-extension", "run.pyw", "kisayol.pyw",
-         "uninstall.py", "KALDIR.bat", "KURULUM.html")
+         "uninstall.py", "KALDIR.bat",
+          "KURULUM.html")
 
 
 def copy_files(target=TARGET):

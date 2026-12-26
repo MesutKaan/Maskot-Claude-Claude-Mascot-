@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from . import autostart, hooks, settings as store
+from .kinds import KINDS
 
 BG, FG, ACCENT = "#2b1b17", "#ffe9c2", "#f08034"
 FONT = ("Consolas", 11, "bold")
@@ -34,7 +35,15 @@ class SettingsWindow:
         self._scale(win, "Ses seviyesi", self.volume, 0, 100, 5)
         self._scale(win, "Animasyon süresi (sn)", self.duration, 2.5, 8, 0.5)
         self._check(win, "Windows ile başlat", self.startup, self._startup)
-        self._button(win, "▶ TEST ET", self._test)
+        tk.Label(win, text="▶ TEST ET", bg=BG, fg=FG, font=FONT).pack(pady=(6, 0))
+        grid = tk.Frame(win, bg=BG)
+        grid.pack(fill="x")
+        for n, (kind, (_, label)) in enumerate(KINDS.items()):
+            tk.Button(grid, text=label, command=lambda k=kind: self._test(k),
+                      bg=ACCENT, fg=BG, activebackground="#ffd642", bd=3,
+                      font=FONT).grid(row=n // 2, column=n % 2,
+                                      sticky="ew", padx=2, pady=2)
+        grid.columnconfigure((0, 1), weight=1)
         self._button(win, "Claude Code'a bağla", lambda: self._hook(True))
         self._button(win, "Bağlantıyı kaldır", lambda: self._hook(False))
 
@@ -64,9 +73,9 @@ class SettingsWindow:
         self.config.duration = self.duration.get()
         store.save(self.config)
 
-    def _test(self):
+    def _test(self, kind):
         self._apply()
-        self.on_test()
+        self.on_test(kind)
 
     def _startup(self):
         try:

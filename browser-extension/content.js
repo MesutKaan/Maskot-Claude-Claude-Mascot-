@@ -7,9 +7,9 @@ const BUSY = '[data-is-streaming="true"], button[aria-label*="stop" i], ' +
 
 const FILES = {
   video: /\.(mp4|mov|webm|gif)\b/gi,
-  image: /\.(png|jpe?g|svg|webp)\b/gi,
+  image: /\.(png|jpe?g|svg|webp)\b|· (png|jpe?g|svg|webp)\b/gi,
   code: /\.(py|js|ts|html|css|java|cs|cpp|ps1|bat|sh)\b/gi,
-  file: /\.(pdf|docx?|xlsx?|pptx?|csv|zip|txt|md)\b/gi,
+  file: /\.(pdf|docx?|xlsx?|pptx?|csv|zip|txt|md)\b|· (pdf|docx?|xlsx?|pptx?|csv|zip|txt|md)\b/gi,
 };
 
 function big(element) {
@@ -51,8 +51,10 @@ function classify(before, after) {
   if (added("player") > 0 || added("video") > 0) return "video";
   const newBlock = [...after.pre].some((block) => !before.pre.has(block));
   if (newBlock || inReply(CODE) || added("code") > 0) return "code";
-  if (added("picture") > 0 || added("image") > 0) return "image";
+  if (added("image") > 0) return "image";
+  // Before "picture": a document preview also looks like a large picture.
   if (added("file") > 0) return "file";
+  if (added("picture") > 0) return "image";
   if (added("links") >= 3) return "search";
   return "message";
 }

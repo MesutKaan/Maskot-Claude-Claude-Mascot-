@@ -45,10 +45,12 @@ def classify(before, after):
         return "video"
     if added["code"] > 0:
         return "code"
-    if added["image"] > 0 or added["picture"] > 0:
+    if added["image"] > 0:
         return "image"
     if added["file"] > 0:
         return "file"
+    if added["picture"] > 0:
+        return "image"
     return "search" if added["links"] >= 3 else "message"
 
 

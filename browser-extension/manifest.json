@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Claude Buddy (claude.ai)",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "claude.ai yanıtı bitince Claude Buddy'ye haber verir.",
   "host_permissions": ["http://127.0.0.1/*"],
   "background": { "service_worker": "background.js" },

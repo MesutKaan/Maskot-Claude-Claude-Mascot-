@@ -31,8 +31,9 @@ function Get-Snapshot($windows) {
 function Get-Kind($old, $new) {
     if ($new.video -gt $old.video) { return 'video' }
     if ($new.code -gt $old.code) { return 'code' }
-    if ($new.picture -gt $old.picture -or $new.image -gt $old.image) { return 'image' }
+    if ($new.image -gt $old.image) { return 'image' }
     if ($new.file -gt $old.file) { return 'file' }
+    if ($new.picture -gt $old.picture) { return 'image' }
     if ($new.links - $old.links -ge 3) { return 'search' }
     return 'message'
 }
